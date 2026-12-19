@@ -618,7 +618,7 @@ input,select,textarea{font-size:16px!important}
 @media (forced-colors:active){.fc,.fday,.dkc,.mbadge,.mhero,.mpers{border:1px solid CanvasText}.mmon button i,.mring circle{forced-color-adjust:none}}
 @media (prefers-contrast:more){:root{--line:#5a6069;--mute:#b4bac3;--dim:#a4abb5}}
 
-.mtabs{display:flex;gap:6px;background:var(--s2);padding:4px;border-radius:16px;margin-bottom:12px;position:sticky;top:0;z-index:2}
+.mtabs{display:flex;gap:6px;background:var(--s2);padding:4px;border-radius:16px;margin-bottom:12px}
 .mtabs button{all:unset;flex:1;text-align:center;padding:10px 6px;border-radius:12px;font:600 13px Inter,sans-serif;color:var(--mute);cursor:pointer}
 .mtabs button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
 .mtools{display:flex;gap:8px;margin-bottom:8px}.mtools input{flex:1;min-width:0;min-height:42px;border-radius:14px;border:1px solid var(--line);background:var(--s2);color:var(--ink);padding:0 12px;outline:none}
@@ -633,6 +633,29 @@ input,select,textarea{font-size:16px!important}
 .mrow .mm em.n{background:#3a2621;color:var(--acc)}
 .mact{display:flex;flex-direction:column;gap:6px;flex:none}.mact button{all:unset;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--s3);cursor:pointer}.mact button svg.i{width:16px;height:16px}.mact [data-ma=b]{color:var(--been)}
 .mempty{text-align:center;color:var(--mute);padding:30px 12px;font-size:14px}
+
+/* design audit fixes */
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.dbody.sr{position:static!important;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:normal}
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(120px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 20%,transparent);pointer-events:none;z-index:19}
+.dock{z-index:20}
+@media(max-width:640px){
+ .grid .card.tL{min-height:210px;padding:16px}
+ .grid .card.tL .t,.grid .card.tL h3{font-size:30px}
+ .dock{gap:2px;padding:8px 6px}
+ .dock .db{flex-direction:column;gap:3px;height:54px;min-width:46px;padding:0 3px}
+ .dock:not(.mini) .sbox{min-width:0;flex:1 1 90px}
+ .dock:not(.mini) .sbox svg{display:none}
+ .dock:not(.mini) .sbox{padding:0 12px}
+ .dock .db .lb{display:block;font:600 10px Inter,sans-serif;color:var(--mute);letter-spacing:.02em}
+ .dock .db[aria-pressed=true] .lb{color:var(--acc)}
+ .dock.mini{width:min(380px,calc(100vw - 20px))}
+ .dock.mini .sbox{flex:0 0 52px;height:54px;flex-direction:column;justify-content:center;gap:3px}
+ .dock.mini .sbox::after{content:"Search";font:600 10px Inter,sans-serif;color:var(--mute)}
+ .dock.mini .lb{display:block!important}
+ .dock.mini .sbox input{display:none}
+}
 </style>
 </head>
 <body>
@@ -792,11 +815,11 @@ input,select,textarea{font-size:16px!important}
 <nav class="rail" id="rail" aria-label="Jump to continent"></nav>
 <button class="up" id="up" aria-label="Back to globe"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-globe"/></svg></button>
 <nav class="dock" aria-label="Filters">
- <label class="sbox"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search places" autocomplete="off"></label>
+ <label class="sbox"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search" autocomplete="off"></label>
  <button class="db" id="bf" aria-label="Filters"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-sliders-horizontal"/></svg><span class="lb">Filters</span><span class="n" id="bfn"></span></button>
   <button class="db" id="bd" aria-label="Discover"><svg class="i"><use href="#i-compass"/></svg><span class="lb" id="bdl">Discover</span></button>
  <button class="db" id="bt" aria-label="My travels"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-heart"/></svg><span class="lb">Mine</span><span class="n" id="btn"></span></button>
- <button class="db" id="br" aria-label="Surprise me"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-shuffle"/></svg></button>
+ <button class="db" id="br" aria-label="Surprise me"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-shuffle"/></svg><span class="lb">Surprise</span></button>
 </nav>
 
 <dialog class="sheet" id="dsc" aria-labelledby="dsch"><div class="sh"><h3 id="dsch">Discover</h3><button class="x" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div><div class="sb"><div id="dscw"><p style="margin:0;color:var(--mute);font-size:14px">Pick a month to see places at their best then, or just browse below.</p>
@@ -1334,7 +1357,7 @@ $('mclear').onclick=()=>{st.m=-1;fillMonths();apply();showN()};
 function travels(){
  const ks=Object.entries(marks);const been=ks.filter(x=>x[1]==='b').map(x=>x[0]),want=ks.filter(x=>x[1]==='w').map(x=>x[0]);
  const bp=P.filter(p=>marks[K(p)]==='b');const bc=new Set(bp.map(p=>p.iso));
- const cRows=Object.entries(CONT).map(([k,v])=>{const tot=P.filter(p=>p.ct===k).length,b=bp.filter(p=>p.ct===k).length;return`<div class="crow"><span>${v}</span><div class="bar"><i style="width:${Math.max(b?2:0,b/tot*100)}%"></i></div><em>${b}/${tot}</em></div>`}).join('');
+ const cRows=Object.entries(CONT).map(([k,v])=>{const tot=P.filter(p=>p.ct===k).length,b=bp.filter(p=>p.ct===k).length;if(!tot)return'';return`<div class="crow"><span>${v}</span><div class="bar"><i style="width:${Math.max(b?2:0,b/tot*100)}%"></i></div><em>${b}/${tot}</em></div>`}).join('');
  $('tbody').innerHTML=`<div class="kpis"><div class="kpi"><b>${been.length}</b><span>places been</span></div><div class="kpi"><b>${want.length}</b><span>places on my wish list</span></div><div class="kpi"><b>${bc.size}</b><span>countries visited of ${new Set(P.map(p=>p.iso)).size}</span></div><div class="kpi"><b>${(been.length/P.length*100).toFixed(been.length&&been.length<10?2:1)}%</b><span>of the atlas seen</span></div></div>
  <div class="kpis k2"><div class="kpi"><b>${bp.filter(p=>p.t==='L').length}<small>/${P.filter(p=>p.t==='L').length}</small></b><span>Legendary visited</span></div><div class="kpi"><b>${bp.filter(p=>p.t==='I').length}<small>/${P.filter(p=>p.t==='I').length}</small></b><span>Iconic visited</span></div><div class="kpi"><b>${new Set(bp.map(p=>p.ct)).size}<small>/7</small></b><span>continents</span></div><div class="kpi"><b>${(()=>{const r=bp.map(p=>(xGet('j|'+K(p))||{}).r).filter(Boolean);return r.length?(r.reduce((a,b)=>a+b,0)/r.length).toFixed(1)+'★':'–'})()}</b><span>average rating</span></div></div>
  <button class="btn pri ttrips" id="otrips" type="button">${ic('route')}My trips · ${trips().length}</button>
@@ -1371,7 +1394,7 @@ async function minePoster(){const S=mineStats(),W=1080,H=1350,c=document.createE
  const pct=S.all.size?S.bc.size/S.all.size:0;g.lineWidth=26;g.strokeStyle='#2a2e34';g.beginPath();g.arc(W/2,640,200,0,Math.PI*2);g.stroke();
  g.strokeStyle='#6fd3a6';g.lineCap='round';g.beginPath();g.arc(W/2,640,200,-Math.PI/2,-Math.PI/2+Math.PI*2*pct);g.stroke();
  g.fillStyle='#eceef1';g.textAlign='center';g.font='400 150px "Instrument Serif",serif';g.fillText(Math.round(pct*100)+'%',W/2,680);g.font='500 30px Inter,sans-serif';g.fillStyle='#9aa1ab';g.fillText('of the world explored',W/2,730);
- const stats=[[S.bp.length,'places been'],[S.bc.size,'countries'],[S.conts.size,'continents'],[S.wp.length,'on my wish list']];
+ const stats=[[S.bp.length,'places been'],[S.bc.size,'countries'],[S.conts.size,S.conts.size===1?'continent':'continents'],[S.wp.length,'on my wish list']];
  stats.forEach((s,i)=>{const x=W/8+i*W/4;g.fillStyle='#eceef1';g.font='400 84px "Instrument Serif",serif';g.fillText(String(s[0]),x,1010);g.fillStyle='#9aa1ab';g.font='500 24px Inter,sans-serif';g.fillText(s[1],x,1055)});
  const top=Object.entries(S.cats).sort((a,b)=>b[1]-a[1]).slice(0,3).map(t=>CAT[t[0]][0]).join('  ·  ');
  g.fillStyle='#e9c46a';g.font='500 30px Inter,sans-serif';g.fillText(top||'Start marking places',W/2,1180);
@@ -2478,7 +2501,7 @@ async function yrPoster(D){const W=1080,H=1350,c=document.createElement('canvas'
  g.fillStyle='#9aa1ab';g.font='500 28px Inter,sans-serif';g.fillText('THE GREAT ATLAS',72,110);
  g.fillStyle='#eceef1';g.font='400 150px "Instrument Serif",serif';g.fillText('My '+yrY,72,270);
  g.fillStyle='#ff9d85';g.font='400 330px "Instrument Serif",serif';g.fillText(String(D.rows.length),72,600);g.fillStyle='#eceef1';g.font='400 56px "Instrument Serif",serif';g.fillText('places visited',84,680);
- const st=[[D.iso.length,'countries'],[D.conts.size,'continents'],[Math.round(D.km).toLocaleString('en-IN'),'km travelled']];
+ const st=[[D.iso.length,'countries'],[D.conts.size,D.conts.size===1?'continent':'continents'],[Math.round(D.km).toLocaleString('en-IN'),'km travelled']];
  st.forEach((s,i)=>{const x=72+i*330;g.fillStyle='#6fd3a6';g.font='400 92px "Instrument Serif",serif';g.fillText(String(s[0]),x,860);g.fillStyle='#9aa1ab';g.font='500 26px Inter,sans-serif';g.fillText(s[1],x,904)});
  g.font='60px sans-serif';g.fillText(D.iso.slice(0,12).map(flagFor).join(' '),72,1010);
  if(D.rated[0]){g.fillStyle='#e9c46a';g.font='500 30px Inter,sans-serif';g.fillText('Favourite',72,1120);g.fillStyle='#eceef1';g.font='400 64px "Instrument Serif",serif';const t=D.rated[0].p.n;g.fillText(t.length>26?t.slice(0,25)+'…':t,72,1190)}
