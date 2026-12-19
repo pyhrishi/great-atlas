@@ -656,6 +656,17 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(120px 
  .dock.mini .lb{display:block!important}
  .dock.mini .sbox input{display:none}
 }
+
+/* audit round 2 */
+.ex .lws .lw{width:calc(50% - 5px);min-width:0}
+@media(max-width:640px){
+ .top{padding-right:max(16px,4vw)}
+ #hardRefresh,#signOut{position:absolute;top:calc(14px + env(safe-area-inset-top));width:36px;height:36px;border-radius:12px;z-index:3}
+ #signOut{right:max(14px,3.5vw)}#hardRefresh{right:calc(max(14px,3.5vw) + 44px)}
+ .eyebrow,.top .kicker{padding-right:96px}
+}
+.px-cmp .px-facts div,.px-facts div{border:1px solid var(--line);background:var(--s2)}
+.px-h,.sec-h h2{font-family:"Instrument Serif",Georgia,serif}
 </style>
 </head>
 <body>
