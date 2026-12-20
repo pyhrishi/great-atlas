@@ -667,6 +667,46 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(120px 
 }
 .px-cmp .px-facts div,.px-facts div{border:1px solid var(--line);background:var(--s2)}
 .px-h,.sec-h h2{font-family:"Instrument Serif",Georgia,serif}
+
+/* audit round 3 */
+.dact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}
+.dact .addtrip{margin:0;min-height:46px;font-size:14px}
+.marks{margin-top:14px}
+.mpk{display:inline-flex;gap:6px}.mpk select{font:16px Inter,sans-serif;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:9px 10px;min-height:44px;appearance:none;-webkit-appearance:none;background-image:none}
+.px-date .mpk select{min-height:40px;padding:0 8px;font-size:14px}
+.sbar{height:22px;gap:1px;align-items:flex-start;flex:none}
+.sbar i{width:7px;height:auto;background:none!important;border-radius:0;text-align:center;font:600 7.5px/1 Inter,sans-serif;color:#555b65}
+.sbar i::before{content:"";display:block;height:8px;border-radius:2px;background:#30343b;margin-bottom:4px}
+.sbar i::after{content:attr(data-l)}
+.sbar i.on{color:#aab1bb}.sbar i.on::before{background:#8a919b}
+.sbar i.now{color:var(--ink)}.sbar i.now::before{box-shadow:0 0 0 1px #ffffff55}.sbar i.on.now::before{background:var(--been)}
+
+@media(min-width:900px){
+ .globe{left:min(24vw,340px);right:0;width:auto}
+ .card.tL{grid-column:auto}
+ .under{left:min(24vw,340px)}
+ .top{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:20px;max-width:620px}
+ .top h1{font-size:clamp(44px,4.6vw,60px)}
+ .top-tools{flex-wrap:wrap;align-items:center;pointer-events:auto}
+ .top-tools .stats{width:100%;margin-bottom:4px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+ .grid .card.tL{min-height:250px}
+ .dock{width:min(640px,calc(100vw - 40px))}
+}
+@media(min-width:1500px){.wrap{max-width:1360px}}
+
+/* audit round 4: touch targets, globe controls, small text */
+@media(pointer:coarse){.chip,.xpill,.mk,.btn{min-height:44px}.x{width:44px;height:44px}.csub .chip{min-height:40px}.jst button{min-width:44px;min-height:44px}}
+@media(max-width:899px){
+ .gctl{top:10px;bottom:auto;gap:6px}
+ .gctl button{width:40px;height:40px}
+ .under{padding:0 56px}
+}
+.lbl,.px-facts span,.tmuted{color:var(--mute)}
+.sbar i{color:#6a717c}
+.sbar i.on{color:#b4bbc5}
+#hardRefresh,#signOut{min-width:40px;min-height:40px}
+@media(max-width:640px){#hardRefresh,#signOut{width:38px;height:38px;min-width:38px;min-height:38px;top:calc(8px + env(safe-area-inset-top))}#hardRefresh{right:calc(max(14px,3.5vw) + 46px)}}
 </style>
 </head>
 <body>
@@ -836,7 +876,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(120px 
 <dialog class="sheet" id="dsc" aria-labelledby="dsch"><div class="sh"><h3 id="dsch">Discover</h3><button class="x" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div><div class="sb"><div id="dscw"><p style="margin:0;color:var(--mute);font-size:14px">Pick a month to see places at their best then, or just browse below.</p>
   <div class="lbl"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar"/></svg>Month</div><div class="months" id="mm"></div>
   <div class="lbl"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-heart"/></svg>Only</div><div class="chips" id="mwl"></div>
-  <div class="lbl"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-plane"/></svg>Travel time from <span id="mhome">home</span></div><div class="chips" id="mfl"></div></div><div id="dscb"></div></div><div class="sf"><button class="btn" id="mclear">Any time</button><button class="btn pri" data-close id="mshow">Show places</button></div></dialog>
+  <div hidden><span id="mhome">home</span><div id="mfl"></div></div><button class="crow2" id="dtoF" type="button" style="margin-top:14px"><b>Travel time and more</b><span>Open Filters ›</span></button></div><div id="dscb"></div></div><div class="sf"><button class="btn" id="mclear">Any time</button><button class="btn pri" data-close id="mshow">Show places</button></div></dialog>
 <dialog class="sheet" id="fs" aria-labelledby="fsh"><div class="sh"><h3 id="fsh" tabindex="-1" autofocus>Filters</h3><select class="sort-select filter-sort" id="sortPlaces" aria-label="Sort destinations"><option value="recommended">Recommended</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="tier">Tier first</option><option value="near">Nearest first</option></select><button class="x" data-close aria-label="Close"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div>
  <div class="sb">
   <div class="lbl"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-map-pinned"/></svg>Country</div><button class="crow2" id="fco"><b id="fcon">Any country</b><span>Change ›</span></button>
@@ -875,6 +915,9 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(120px 
  <div class="dh"><div class="cic" id="dic"></div><div><div class="where" id="dw"></div><h3 id="dn"></h3></div><button class="x" data-close aria-label="Close"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div>
  <div class="dbody">
   <p class="hook" id="dhk"></p>
+  <div class="marks"><button class="mk" data-k="w" id="mw"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-heart"/></svg>Want to go</button><button class="mk" data-k="b" id="mb"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-circle-check"/></svg>Been here</button></div>
+  <div class="dact"><button class="btn addtrip" id="dtrip" type="button"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-route"/></svg>Add to trip</button><button class="btn addtrip" id="dcol" type="button"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-star"/></svg>Save to collection</button></div>
+  <div class="jr" id="djr" hidden></div>
   <div class="wk" id="dwk"></div>
   <div class="rows" id="drows"></div>
   <div class="from" id="dfrom"></div>
@@ -885,9 +928,6 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(120px 
    <a id="ly" target="_blank" rel="noopener"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-youtube"/></svg><span>YouTube</span></a>
   </div>
   <div class="ig" id="dig"></div>
-  <div class="marks"><button class="mk" data-k="w" id="mw"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-heart"/></svg>Want to go</button><button class="mk" data-k="b" id="mb"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-circle-check"/></svg>Been here</button></div>
-  <button class="btn addtrip" id="dtrip" type="button"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-route"/></svg>Add to trip</button><button class="btn addtrip" id="dcol" type="button"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-star"/></svg>Save to collection</button>
-  <div class="jr" id="djr" hidden></div>
   <div class="lbl"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-sparkles"/></svg>More like this</div><div class="like" id="dlike"></div>
   <div class="tools"><button class="btn" id="dcopy"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copy name</button><button class="btn" id="dnext"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-shuffle"/></svg>Another</button></div>
   <div class="dnav"><button id="dprev" aria-label="Previous place"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-chevron-left"/></svg></button><span id="dpos"></span><button id="dfwd" aria-label="Next place"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg></button></div>
@@ -998,7 +1038,7 @@ function months(s){s=s.toLowerCase();if(/year|monthly|twice/.test(s))return 4095
 
 let P=[],F=[],G=null,shown=0,winStart=0,cur=null;
 const st={q:'',ct:'',co:'',c:'',t:'',m:-1,col:'',sub:'',l:'',fl:''};
-let viewMode='grid',sortMode='recommended';
+let viewMode=(()=>{try{const s=localStorage.getItem('atlas-view');if(s==='grid'||s==='list')return s}catch(e){}return matchMedia('(max-width:640px)').matches?'list':'grid'})(),sortMode='recommended';
 let marks={};
 try{marks=JSON.parse(localStorage.getItem('atlas10k-marks')||'{}');const old=JSON.parse(localStorage.getItem('atlas5k')||'[]');old.forEach(k=>{if(!marks[k])marks[k]='w'})}catch(e){}
 const save=()=>{try{localStorage.setItem('atlas10k-marks',JSON.stringify(marks))}catch(e){}if(window.__pushMarks)window.__pushMarks()};
@@ -1185,7 +1225,7 @@ document.addEventListener('pointerdown',e=>{if(qa.classList.contains('on')&&!e.t
 addEventListener('scroll',()=>{if(qa.classList.contains('on')&&!lpFired)qaClose()},{passive:true});
 /* ---------- list ---------- */
 function card(p){const m=marks[K(p)];
- const sb=MON.map((_,k)=>`<i class="${(p.mo>>k)&1?'on':''}${k===NOW?' now':''}"></i>`).join('');
+ const sb=MON.map((_,k)=>`<i data-l="${'JFMAMJJASOND'[k]}" class="${(p.mo>>k)&1?'on':''}${k===NOW?' now':''}"></i>`).join('');
  return `<button class="card t${p.t}${m==='b'?' mb':''}" data-i="${p.i}" style="--tc:${TC[p.c]}">${cic(p.c)}<span><span class="t"><span>${esc(p.n)}</span><span class="st">${m==='w'?`<span class="w">${ic('heart')}</span>`:''}${m==='b'?`<span class="b">${ic('circle-check')}</span>`:''}</span></span><span class="h" style="display:block">${esc(p.h)}</span><span class="meta">${p.t!=='G'?`<span class="badge b${p.t}">${TIER[p.t]}</span>`:''}<span class="sbar" title="Best months: ${esc(p.s)}" aria-label="Best: ${esc(p.s)}">${sb}</span><span>${esc(p.s)}</span></span></span></button>`}
 const mo=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){mo.unobserve(e.target);renderMore()}}),{rootMargin:'800px'});
 
@@ -1212,7 +1252,9 @@ function renderMore(){
  if(shown<F.length){list.insertAdjacentHTML('beforeend',`<button class="more">Show more · ${(F.length-shown).toLocaleString()} left</button>`);mo.observe(list.querySelector('.more:not(.earlier)'))}
 }
 $('list').addEventListener('click',e=>{if(e.target.closest('.earlier')){winStart=0;shown=0;$('list').innerHTML='';renderMore();$('lt').scrollIntoView();return}const m=e.target.closest('.more');if(m){mo.unobserve(m);renderMore();return}const c=e.target.closest('.card');if(c)openP(P[+c.dataset.i])});
-document.querySelector('.view-group').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;viewMode=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelectorAll('#list .grid,#list .list-view').forEach(x=>x.className=viewMode==='list'?'list-view':'grid')});
+document.querySelector('.view-group').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;viewMode=b.dataset.view;try{localStorage.setItem('atlas-view',viewMode)}catch(e){}document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelectorAll('#list .grid,#list .list-view').forEach(x=>x.className=viewMode==='list'?'list-view':'grid')});
+document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.view===viewMode)));
+$('dtoF').onclick=()=>{$('dsc').close();$('bf').click()};
 $('sortPlaces').addEventListener('change',e=>{sortMode=e.target.value;apply()});
 
 /* ---------- error note ---------- */
@@ -1783,11 +1825,15 @@ async function geocode(){
 function xChangedLight(){try{if($('dd').open&&cur)rowsUI(cur);if($('ts').open)travels();if($('tp').open)renderTrips()}catch(e){}}
 
 /* ================= details: travel row, trip button, journal ================= */
+const NOWYM=()=>new Date().toISOString().slice(0,7);
+function mpkHTML(val,attr){const[y,m]=(val||'').split('-'),ny=new Date().getFullYear();
+ return`<span class="mpk" ${attr||''}><select class="mm" aria-label="Month"><option value="">Month</option>${MON.map((n,i)=>{const v=String(i+1).padStart(2,'0');return`<option value="${v}"${m===v?' selected':''}>${n}</option>`}).join('')}</select><select class="yy" aria-label="Year"><option value="">Year</option>${Array.from({length:ny-1969},(_,i)=>ny-i).map(y2=>`<option${String(y2)===y?' selected':''}>${y2}</option>`).join('')}</select></span>`}
+function mpkVal(sp){const m=sp.querySelector('.mm').value,y=sp.querySelector('.yy').value;return m&&y?y+'-'+m:(!m&&!y?'':null)}
 function rowsUI(p){const el=$('dfrom');if(!el)return;const d=fromHome(p);el.innerHTML=`<span>From ${esc(home()[0])}</span><b>${esc(travelText(d))}</b>`}
 function journalUI(p){const box=$('djr');if(!box)return;const k=K(p);if(marks[k]!=='b'){box.hidden=true;box.innerHTML='';return}
  const j=xGet('j|'+k)||{};box.hidden=false;
  box.innerHTML=`<div class="jh">${ic('notebook-pen')}<b>My visit</b></div>
-  <div class="jg"><label>When<input type="month" id="jd" value="${esc(j.d||'')}" max="${new Date().toISOString().slice(0,7)}"></label>
+  <div class="jg"><label>When${mpkHTML(j.d,'id="jd"')}</label>
   <div class="jst" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(n=>`<button type="button" role="radio" aria-checked="${j.r===n}" aria-label="${n} star${n>1?'s':''}" data-r="${n}" class="${(j.r||0)>=n?'on':''}">${ic('star')}</button>`).join('')}</div></div>
   <textarea id="jn" rows="3" placeholder="What made it special? Who were you with?">${esc(j.n||'')}</textarea>
   <div class="jp" id="jp">${j.ph?'<div class="jimg"><img id="jimg" alt="My photo of '+esc(p.n)+'"></div>':''}
@@ -1795,7 +1841,7 @@ function journalUI(p){const box=$('djr');if(!box)return;const k=K(p);if(marks[k]
   <p class="jmsg" id="jmsg" role="status"></p>`;
  if(j.ph)loadPhoto(j.ph).then(src=>{if(src&&$('jimg')&&cur===p)$('jimg').src=src});
  const upd=patch=>{const now=Object.assign({},xGet('j|'+k)||{},patch);xSet('j|'+k,now)};
- $('jd').onchange=e=>upd({d:e.target.value});
+ $('jd').onchange=()=>{const v=mpkVal($('jd'));if(v===null)return;if(v>NOWYM()){journalUI(p);return}upd({d:v})};
  box.querySelector('.jst').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=+b.dataset.r;upd({r:(xGet('j|'+k)||{}).r===r?0:r});journalUI(p)};
  let nt;$('jn').oninput=e=>{clearTimeout(nt);nt=setTimeout(()=>upd({n:e.target.value.slice(0,2000)}),500)};$('jn').onblur=e=>upd({n:e.target.value.slice(0,2000)});
  $('jf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('jmsg').textContent='Saving photo…';
@@ -2487,7 +2533,7 @@ function yrData(y){const all=yrAll(),rows=all.filter(r=>r.y===y).sort((a,b)=>a.j
 function openYear(){const d=pxDlg('pxyr','Year in review');yrRender();pxOpen(d)}
 function yrRender(){const b=$('pxyrb'),all=yrAll();const ys=[...new Set(all.map(r=>r.y))].sort().reverse();
  const undated=P.filter(p=>marks[K(p)]==='b'&&!(xGet('j|'+K(p))||{}).d);
- const dateList=un=>un.length?`<div class="lbl">${ic('calendar')}Date your visits</div><p class="tmuted" style="margin:0 0 6px">Pick the month you went and they join your year in review.</p>${un.slice(0,12).map(p=>`<div class="px-date"><span>${esc(p.n)}, ${esc(p.co)}</span><input type="month" data-k="${esc(K(p))}" max="${new Date().toISOString().slice(0,7)}" aria-label="When did you visit ${esc(p.n)}"></div>`).join('')}${un.length>12?`<p class="tmuted">${un.length-12} more. Add months from each place's “My visit” section.</p>`:''}`:'';
+ const dateList=un=>un.length?`<div class="lbl">${ic('calendar')}Date your visits</div><p class="tmuted" style="margin:0 0 6px">Pick the month you went and they join your year in review.</p>${un.slice(0,12).map(p=>`<div class="px-date"><span>${esc(p.n)}, ${esc(p.co)}</span>${mpkHTML('','data-k="'+esc(K(p))+'"')}</div>`).join('')}${un.length>12?`<p class="tmuted">${un.length-12} more. Add months from each place's “My visit” section.</p>`:''}`:'';
  if(!ys.length){b.innerHTML=`<div class="px-empty">${ic('trophy')}<br><b style="color:var(--ink)">No dated visits yet</b><br>${undated.length?'Pick the month for a few places you have been to and your story appears.':'Mark places as Been here, then add the month you visited.'}</div>${dateList(undated)}`;bindYr();return}
  if(!yrY||!ys.includes(yrY))yrY=ys[0];
  const D=yrData(yrY),yn=D.rows.length;
@@ -2505,7 +2551,7 @@ function yrRender(){const b=$('pxyrb'),all=yrAll();const ys=[...new Set(all.map(
  bindYr(D)}
 function bindYr(D){const b=$('pxyrb');
  b.onclick=e=>{const y=e.target.closest('[data-y]');if(y){yrY=y.dataset.y;yrRender();return}const t=e.target.closest('.px-tops [data-i]');if(t){openP(P[+t.dataset.i]);return}if(e.target.closest('#yrshare'))yrPoster(D)};
- b.onchange=e=>{const i=e.target.closest('input[type=month][data-k]');if(!i||!i.value)return;const k=i.dataset.k,cur0=xGet('j|'+k)||{};xSet('j|'+k,Object.assign({},cur0,{d:i.value}));yrY=i.value.slice(0,4);yrRender()}}
+ b.onchange=e=>{const i=e.target.closest('.mpk[data-k]');if(!i)return;const v=mpkVal(i);if(!v||v>NOWYM())return;const k=i.dataset.k,cur0=xGet('j|'+k)||{};xSet('j|'+k,Object.assign({},cur0,{d:v}));yrY=v.slice(0,4);yrRender()}}
 async function yrPoster(D){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#2a1830');gr.addColorStop(.55,'#12161c');gr.addColorStop(1,'#0f2a24');g.fillStyle=gr;g.fillRect(0,0,W,H);
  for(let i=0;i<140;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.4})`;g.fillRect(Math.random()*W,Math.random()*H,2,2)}
