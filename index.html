@@ -707,6 +707,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(120px 
 .sbar i.on{color:#b4bbc5}
 #hardRefresh,#signOut{min-width:40px;min-height:40px}
 @media(max-width:640px){#hardRefresh,#signOut{width:38px;height:38px;min-width:38px;min-height:38px;top:calc(8px + env(safe-area-inset-top))}#hardRefresh{right:calc(max(14px,3.5vw) + 46px)}}
+.xpill[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1399,8 +1400,9 @@ function fillFilters(){$('fcon').textContent=st.co?CL.find(c=>c.iso===st.co).n:'
  chips($('fc'),Object.entries(CAT).map(([k,v])=>[k,v[0],v[1]]),'c');
  chips($('ft'),[['L','Legendary','crown'],['I','Iconic','star'],['G','Gems','gem']],'t');
  chips($('fl'),[['w','Want to go','heart'],['b','Been there','circle-check']],'l');chips($('ffl'),[['3','Under 3h','plane'],['5','Under 5h','plane'],['8','Under 8h','plane'],['12','Under 12h','plane']],'fl');
- $('fhome').innerHTML=HOMES.map(h=>`<option ${h[0]===home()[0]?'selected':''}>${h[0]}</option>`).join('');showN()}
-$('fhome').onchange=e=>{xSet('home',e.target.value);distVer++;apply();showN()};
+ document.querySelectorAll('#fs .lbl').forEach(l=>{if(/Travel time from/.test(l.textContent)){const tn=[...l.childNodes].find(n=>n.nodeType===3&&/Travel time/.test(n.textContent));if(tn)tn.textContent=LIVE?'Travel time from you':'Travel time from home'}});
+ $('fhome').innerHTML=`<option value="__live" ${LIVE?'selected':''}>My location (live)</option>`+HOMES.map(h=>`<option ${!LIVE&&h[0]===home0()[0]?'selected':''}>${h[0]}</option>`).join('');showN()}
+$('fhome').onchange=e=>{const v=e.target.value;if(v==='__live'){e.target.disabled=true;goLive(ok=>{e.target.disabled=false;if(!ok){alert('Could not get your location. Allow location for this site, or pick a city.');fillFilters()}else{apply();showN()}});return}if(LIVE)LIVE=null;xSet('home',v);distVer++;apply();showN();liveSync()};
 $('bf').onclick=()=>{fillFilters();$('fs').showModal()};
 $('freset').onclick=()=>{Object.assign(st,{co:'',ct:'',c:'',t:'',l:'',col:'',m:-1,fl:''});fillFilters();apply();showN()};
 function fillMonths(){$('mm').innerHTML=MON.map((m,i)=>`<button class="chip" data-m="${i}" aria-pressed="${st.m===i}">${m}</button>`).join('');chips($('mwl'),[['w','My Want list','heart']],'l');chips($('mfl'),[['3','Under 3h','plane'],['5','Under 5h','plane'],['8','Under 8h','plane'],['12','Under 12h','plane']],'fl');$('mhome').textContent=home()[0];showN()}
@@ -1773,14 +1775,22 @@ function xChanged(){distVer++;try{if($('tp').open)renderTrips();if($('dd').open&
 
 /* ================= home city, distance and travel time ================= */
 const HOMES=[['Bengaluru',12.97,77.59],['Mumbai',19.08,72.88],['Delhi',28.61,77.21],['Chennai',13.08,80.27],['Hyderabad',17.39,78.49],['Kolkata',22.57,88.36],['Pune',18.52,73.86],['Ahmedabad',23.02,72.57],['Kochi',9.93,76.27],['Goa',15.38,73.83],['Jaipur',26.91,75.79],['Lucknow',26.85,80.95],['Chandigarh',30.73,76.78],['Guwahati',26.14,91.74],['Thiruvananthapuram',8.52,76.94],['Bhubaneswar',20.30,85.82],['Indore',22.72,75.86],['Nagpur',21.15,79.09],['Coimbatore',11.02,76.96],['Mangaluru',12.91,74.86],['Visakhapatnam',17.69,83.22],['Patna',25.59,85.14],['Varanasi',25.32,82.97],['Srinagar',34.08,74.80]];
-const home=()=>HOMES.find(x=>x[0]===xGet('home'))||HOMES[0];
+let LIVE=null;
+const home0=()=>HOMES.find(x=>x[0]===xGet('home'))||HOMES[0];
+const home=()=>LIVE?['your location',LIVE.ll[0],LIVE.ll[1]]:home0();
+function liveRefresh(){distVer++;xChanged();try{if($('fs').open)fillFilters()}catch(e){}liveSync()}
+function liveSync(){const b=$('pxLive');if(b){b.hidden=!LIVE;b.innerHTML=LIVE?`${ic('locate')}From you <span aria-hidden="true">·</span> use ${esc(home0()[0])}`:''}}
+function setLive(ll,acc){LIVE={ll,acc,t:Date.now()};liveRefresh()}
+function clearLive(){LIVE=null;liveRefresh()}
+function goLive(done){if(!navigator.geolocation){done&&done(false);return}
+ navigator.geolocation.getCurrentPosition(pos=>{setLive([pos.coords.latitude,pos.coords.longitude],pos.coords.accuracy);done&&done(true)},()=>done&&done(false),{enableHighAccuracy:false,timeout:12000,maximumAge:300000})}
 let COORD=new Map(),distVer=1;
 function llOf(p){const c=COORD.get(K(p));if(c)return[c,true];const g=G&&G.c[p.iso];return g?[[g[0],g[1]],false]:[null,false]}
 function hav(a,b){const r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(x)))}
 const legOf=km=>km<400?{mode:'drive',h:km/55+.2}:{mode:'fly',h:.6+km/780};
 function fromHome(p){if(p.__dv!==distVer){const[ll,ex]=llOf(p),h=home();
-  // a country-centre guess is useless inside the home country, so only exact positions count there
-  if(!ll||(!ex&&p.iso==='IN'))p.__d=null;else{const km=hav([h[1],h[2]],ll);p.__d=Object.assign({km,ex},legOf(km))}p.__dv=distVer}return p.__d}
+  // a country-centre guess is useless inside the country you are starting from, so only exact positions count there
+  if(!ll||(!ex&&G&&inCountry(p,h[1],h[2])))p.__d=null;else{const km=hav([h[1],h[2]],ll);p.__d=Object.assign({km,ex},legOf(km))}p.__dv=distVer}return p.__d}
 const fmtH=h=>{const m=Math.max(5,Math.round(h*12)*5),a=Math.floor(m/60),b=m%60;return a?(a+'h'+(b?' '+b+'m':'')):b+' min'};
 const fmtKm=km=>km<10?km.toFixed(1)+' km':Math.round(km).toLocaleString()+' km';
 function travelText(d){return d?`${fmtKm(d.km)} · ${d.mode==='drive'?'≈ '+fmtH(d.h)+' by road':'≈ '+fmtH(d.h)+' flight'}${d.ex?'':' (to country centre)'}`:'Still locating'}
@@ -2149,7 +2159,7 @@ function pxHub(){const d=pxDlg('pxhub','Plan');
  pxOpen(d)}
 document.addEventListener('click',e=>{if(e.target.closest('#pxOpen'))pxHub()});
 {const tt=document.querySelector('.top-tools');const c=tt&&tt.querySelector('[data-ex=exc]');
- if(c)c.insertAdjacentHTML('afterend',`<button class="xpill" id="pxOpen" type="button" aria-label="Plan tools">${ic('sparkles')}Plan</button>`)}
+ if(c)c.insertAdjacentHTML('afterend',`<button class="xpill" id="pxOpen" type="button" aria-label="Plan tools">${ic('sparkles')}Plan</button><button class="xpill" id="pxLive" type="button" hidden aria-label="Distances count from your live location. Tap to use your home city again"></button>`);const lv=$('pxLive');if(lv)lv.onclick=clearLive}
 
 /* ---------- Ask the Atlas: offline natural-language planner over your own data ---------- */
 const A_CAT=[
@@ -2285,13 +2295,14 @@ function openAsk(q){const d=pxDlg('pxask','Ask the Atlas');
 let nmPos=null,nmR=100,nmC='',nmSeason=false,nmMore=60,nmMsg='';
 function nmLocate(){nmMsg='Finding you…';nmRender();
  if(!navigator.geolocation){nmMsg='This browser cannot share a location.';nmRender();return}
- navigator.geolocation.getCurrentPosition(pos=>{nmPos={ll:[pos.coords.latitude,pos.coords.longitude],acc:pos.coords.accuracy,live:true};nmMsg='';nmMore=60;nmRender()},
+ navigator.geolocation.getCurrentPosition(pos=>{nmPos={ll:[pos.coords.latitude,pos.coords.longitude],acc:pos.coords.accuracy,live:true};nmMsg='';nmMore=60;setLive(nmPos.ll,nmPos.acc);nmRender()},
   err=>{nmMsg=err&&err.code===1?'Location is blocked for this site. Allow it in your browser settings, or pick a city below.':'Could not get a location. Pick a city below.';nmRender()},
   {enableHighAccuracy:false,timeout:12000,maximumAge:300000})}
 function nmRender(){const b=$('pxnearb');if(!b)return;
  const org=nmPos?nmPos.ll:null;
  let h=`<div class="px-loc"><span class="pulse" style="${nmPos?'':'background:var(--dim);animation:none'}"></span><div><b>${nmPos?(nmPos.live?'Your location':esc(nmPos.name)):'No location yet'}</b>${nmPos?(nmPos.live?(nmPos.acc>0?`Accurate to about ${Math.round(nmPos.acc>1000?nmPos.acc/1000:nmPos.acc)} ${nmPos.acc>1000?'km':'m'}`:'Showing what is closest'):'Using a city instead'):esc(nmMsg||'Share your location to see what is close.')}</div><button class="btn" id="nmgo" type="button">${ic('locate')}${nmPos&&nmPos.live?'Update':'Use my location'}</button></div>`;
  if(nmMsg&&nmPos)h+=`<p class="tmuted" style="margin:0 0 10px">${esc(nmMsg)}</p>`;
+ if(LIVE)h+=`<p class="tmuted" style="margin:0 0 10px">Every distance and travel time in the app now counts from where you are. <button class="chip" id="nmhome" type="button">Use ${esc(home0()[0])} again</button></p>`;
  h+=`<div class="px-seg" id="nmcity" aria-label="Or choose a city">${HOMES.map(c=>`<button class="chip" data-c="${esc(c[0])}" aria-pressed="${nmPos&&!nmPos.live&&nmPos.name===c[0]}">${esc(c[0])}</button>`).join('')}</div>`;
  if(!org){b.innerHTML=h+`<div class="px-empty">${ic('locate')}<br>Allow location, or tap a city, to see the places around you.</div>`;bindNm();return}
  const KM=[5,25,100,300,1000];
@@ -2308,7 +2319,7 @@ function nmRender(){const b=$('pxnearb');if(!b)return;
  b.innerHTML=h;bindNm()}
 function bindNm(){const b=$('pxnearb');
  const g=$('nmgo');if(g)g.onclick=nmLocate;
- b.onclick=e=>{const c=e.target.closest('#nmcity [data-c]');if(c){const h=HOMES.find(x=>x[0]===c.dataset.c);nmPos={ll:[h[1],h[2]],acc:0,live:false,name:h[0]};nmMsg='';nmMore=60;nmRender();return}
+ b.onclick=e=>{if(e.target.closest('#nmhome')){clearLive();nmRender();return}const c=e.target.closest('#nmcity [data-c]');if(c){const h=HOMES.find(x=>x[0]===c.dataset.c);nmPos={ll:[h[1],h[2]],acc:0,live:false,name:h[0]};nmMsg='';nmMore=60;nmRender();return}
   const r=e.target.closest('#nmr [data-k]');if(r){nmR=+r.dataset.k;nmMore=60;nmRender();return}
   const cc=e.target.closest('#nmc [data-c]');if(cc){nmC=cc.dataset.c;nmMore=60;nmRender();return}
   if(e.target.closest('#nmc [data-s]')){nmSeason=!nmSeason;nmMore=60;nmRender();return}
