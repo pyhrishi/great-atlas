@@ -2649,6 +2649,15 @@ Promise.all([loadPlaces(),fetch('geo.json').then(r=>r.json()),fetch('tags.json')
  authEl.hidden=true;document.body.classList.remove('locked');
  const ord={AS:0,EU:1,AF:2,NA:3,SA:4,OC:5,AN:6};
  P=d.map(a=>({n:a[0],c:a[1],t:a[2],h:a[3],s:a[4],co:a[5],ct:a[6],iso:a[7]}));
+ {/* drop the same place listed twice: same country and the same name once case, accents, punctuation, brackets and a leading "the" are ignored; the Legendary/richer entry wins and your marks carry over */
+  const nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').replace(/^the /,'').trim();
+  const rank={L:3,I:2,G:1},seen=new Map(),drop=new Set();
+  P.forEach((q,i)=>{const k=q.iso+'|'+nz(q.n);if(!nz(q.n))return;const j=seen.get(k);if(j===undefined){seen.set(k,i);return}
+   const o=P[j],keepNew=(rank[q.t]||0)>(rank[o.t]||0)||((rank[q.t]||0)===(rank[o.t]||0)&&(q.h||'').length>(o.h||'').length);
+   const win=keepNew?q:o,lose=keepNew?o:q;if(keepNew)seen.set(k,i);
+   try{const lk=K(lose),wk=K(win);if(marks[lk]&&!marks[wk])marks[wk]=marks[lk]}catch(e){}
+   drop.add(lose);(window.__dupes=window.__dupes||[]).push(lose.n+' ('+lose.co+') ~ '+win.n)});
+  if(drop.size){P=P.filter(q=>!drop.has(q));console.info('Removed '+drop.size+' duplicate places')}}
  const cc={};P.forEach(p=>cc[p.co]=(cc[p.co]||0)+1);const to={L:0,I:1,G:2};P.forEach((p,i)=>p.i0=i);
  P.sort((a,b)=>ord[a.ct]-ord[b.ct]||cc[b.co]-cc[a.co]||a.co.localeCompare(b.co)||to[a.t]-to[b.t]||a.i0-b.i0);
  PK=new Map(P.map(p=>[K(p),p]));P.forEach((p,i)=>{p.i=i;p.x=(p.n+' '+p.h).toLowerCase();p.s_=(p.n+' '+p.co+' '+CONT[p.ct]+' '+p.h+' '+CAT[p.c][0]).toLowerCase();p.mo=months(p.s);p.tg=TAGS[hk(K(p))]||''});
