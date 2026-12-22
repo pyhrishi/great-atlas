@@ -1164,7 +1164,7 @@ async function hardRefresh(){
    await Promise.all(names.map(n=>caches.delete(n)));
   }
  }catch(e){console.warn('App cache cleanup was incomplete:',e)}
- try{await Promise.all(['index.html','geo.json','tags.json','sw.js','manifest.json'].map(f=>fetch(f,{cache:'reload'}).catch(()=>{})))}catch(e){}
+ try{await Promise.all(['index.html','geo.json','tags.json','sw.js','manifest.json','extras.js','memories.js','guide.json','food.json'].map(f=>fetch(f,{cache:'reload'}).catch(()=>{})))}catch(e){}
  const u=new URL(location.href);u.search='';u.searchParams.set('_fresh',Date.now().toString());
  location.replace(u.href);
 }
@@ -1791,7 +1791,7 @@ let XS={};try{XS=JSON.parse(localStorage.getItem('atlas10k-x')||'{}')}catch(_){}
 const xGet=k=>XS[k]&&XS[k][0]!=null?XS[k][0]:undefined;
 function xSet(k,v){XS[k]=[v==null?null:v,Date.now()];try{localStorage.setItem('atlas10k-x',JSON.stringify(XS))}catch(_){}if(window.__pushX)window.__pushX()}
 const xKeys=pre=>Object.keys(XS).filter(k=>k.startsWith(pre)&&XS[k][0]!=null);
-function xChanged(){distVer++;try{if($('tp').open)renderTrips();if($('dd').open&&cur){rowsUI(cur);journalUI(cur)}if($('ts').open)travels();if(st.fl||sortMode==='near'||(st.col&&(st.col.startsWith('u:')||(colDef(st.col)||{o:{}}).o.dyn)))apply();renderCols();gnRender()}catch(e){reportErr(e)}}
+function xChanged(){distVer++;try{if($('tp').open)renderTrips();if($('dd').open&&cur){rowsUI(cur);journalUI(cur)}if($('ts').open)travels();if(st.fl||sortMode==='near'||(st.col&&(st.col.startsWith('u:')||(colDef(st.col)||{o:{}}).o.dyn)))apply();renderCols();gnRender();axEmit('changed')}catch(e){reportErr(e)}}
 
 /* ================= home city, distance and travel time ================= */
 const HOMES=[['Bengaluru',12.97,77.59],['Mumbai',19.08,72.88],['Delhi',28.61,77.21],['Chennai',13.08,80.27],['Hyderabad',17.39,78.49],['Kolkata',22.57,88.36],['Pune',18.52,73.86],['Ahmedabad',23.02,72.57],['Kochi',9.93,76.27],['Goa',15.38,73.83],['Jaipur',26.91,75.79],['Lucknow',26.85,80.95],['Chandigarh',30.73,76.78],['Guwahati',26.14,91.74],['Thiruvananthapuram',8.52,76.94],['Bhubaneswar',20.30,85.82],['Indore',22.72,75.86],['Nagpur',21.15,79.09],['Coimbatore',11.02,76.96],['Mangaluru',12.91,74.86],['Visakhapatnam',17.69,83.22],['Patna',25.59,85.14],['Varanasi',25.32,82.97],['Srinagar',34.08,74.80]];
@@ -1953,12 +1953,13 @@ function journalUI(p){const box=$('djr');if(!box)return;const k=K(p);if(marks[k]
   <div class="jp" id="jp">${j.ph?'<div class="jimg"><img id="jimg" alt="My photo of '+esc(p.n)+'"></div>':''}
    <label class="btn jbtn">${ic('image-plus')}${j.ph?'Replace photo':'Add a photo'}<input type="file" id="jf" accept="image/*" hidden></label>${j.ph?`<button class="btn jbtn" type="button" id="jrm">${ic('trash-2')}Remove</button>`:''}</div>
   <p class="jmsg" id="jmsg" role="status"></p>`;
- if(j.ph)loadPhoto(j.ph).then(src=>{if(src&&$('jimg')&&cur===p)$('jimg').src=src});
+ if((AXH.visit||[]).length){axEmit('visit',p,$('jp'));$('jmsg').remove()}
+ if(j.ph&&$('jimg'))loadPhoto(j.ph).then(src=>{if(src&&$('jimg')&&cur===p)$('jimg').src=src});
  const upd=patch=>{const now=Object.assign({},xGet('j|'+k)||{},patch);xSet('j|'+k,now)};
  $('jd').onchange=()=>{const v=mpkVal($('jd'));if(v===null)return;if(v>NOWYM()){journalUI(p);return}upd({d:v})};
  box.querySelector('.jst').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=+b.dataset.r;upd({r:(xGet('j|'+k)||{}).r===r?0:r});journalUI(p)};
  let nt;$('jn').oninput=e=>{clearTimeout(nt);nt=setTimeout(()=>upd({n:e.target.value.slice(0,2000)}),500)};$('jn').onblur=e=>upd({n:e.target.value.slice(0,2000)});
- $('jf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('jmsg').textContent='Saving photo…';
+ if($('jf'))$('jf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('jmsg').textContent='Saving photo…';
   try{const url=await shrink(f);const id=(Date.now().toString(36)+Math.random().toString(36).slice(2,6));
    await fbDb.doc('users/'+window.__uid+'/photos/'+id).set({d:url,k,at:firebase.firestore.FieldValue.serverTimestamp()});
    const old=(xGet('j|'+k)||{}).ph;upd({ph:id});PHC.set(id,url);if(old)fbDb.doc('users/'+window.__uid+'/photos/'+old).delete().catch(()=>{});journalUI(p)}
@@ -2260,10 +2261,11 @@ function pxHub(){const d=pxDlg('pxhub','Plan');
  <button class="px-tile" data-t="cmp" style="--c:#f08fb3"><span class="px-ti">${ic('columns')}</span><b>Compare</b><span class="s">Two places, side by side</span></button>
  <button class="px-tile" data-t="sea" style="--c:var(--gold)"><span class="px-ti">${ic('calendar')}</span><b>Season reminders</b><span class="s">A nudge before your wanted places are at their best</span></button>
  <button class="px-tile" data-t="chk" style="--c:var(--been)"><span class="px-ti">${ic('circle-check')}</span><b>Atlas check</b><span class="s">Unique places, checked against a source</span></button>
+ ${(AXH.hub||[]).flatMap(f=>f()).map(([k,i,c,b,s])=>`<button class="px-tile" data-t="${k}" style="--c:${c}"><span class="px-ti">${ic(i)}</span><b>${b}</b><span class="s">${s}</span></button>`).join('')}
  <a class="px-tile" href="https://pyhrishi.github.io/radius/" target="_blank" rel="noopener" style="--c:#f2a65e"><span class="px-ti">${ic('compass')}</span><b>Radius</b><span class="s">Things to do nearby, 0 to 300 km</span></a>
  <a class="px-tile" href="https://pyhrishi.github.io/summit-atlas/" target="_blank" rel="noopener" style="--c:#9ec5e8"><span class="px-ti">${ic('mountain-snow')}</span><b>Summits</b><span class="s">Peaks and treks of the world</span></a></div>`;
  $('pxhubb').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;buzz();d.close();
-  ({ask:openAsk,near:openNear,sur:openSurprise,map:openScratch,yr:openYear,chk:openCheck,sea:openSeason,cmp:()=>openCompare(cur&&$('dd').open?cur:null)})[t]()};
+  ({ask:openAsk,near:openNear,sur:openSurprise,map:openScratch,yr:openYear,chk:openCheck,sea:openSeason,cmp:()=>openCompare(cur&&$('dd').open?cur:null),...Object.fromEntries((AXH.hub||[]).flatMap(f=>f()).map(x=>[x[0],x[5]]))})[t]()};
  pxOpen(d)}
 document.addEventListener('click',e=>{if(e.target.closest('#pxOpen'))pxHub()});
 {const tt=document.querySelector('.top-tools');const c=tt&&tt.querySelector('[data-ex=exc]');
@@ -2580,7 +2582,7 @@ function plusDetail(p){let box=$('pxd');if(!box){const a=$('dfrom');if(!a)return
  <p class="px-cap" style="font-size:11.5px;color:var(--dim)">Visa and cost are broad guides (visa data as of ${VISA_AS_OF}). Check the official site before booking.</p>`;
  $('pxcmp').onclick=()=>openCompare(p);
  const pb=$('pxpin');if(pb)pb.onclick=()=>{const k='np|'+K(p);xSet(k,xGet(k)?null:1);buzz();plusDetail(p)};
- climUI(p)}
+ climUI(p);axEmit('place',p)}
 function climUI(p){const el=$('pxclim');if(!el)return;const k=K(p),[ll,ex]=llOf(p);
  if(!ll){el.innerHTML='';return}
  const draw=(v,now)=>{if(cur!==p)return;
@@ -2588,10 +2590,10 @@ function climUI(p){const el=$('pxclim');if(!el)return;const k=K(p),[ll,ex]=llOf(
   <div class="lbl" style="margin-top:0">${ic('thermo')}Climate by month${ex?'':' (to country centre)'}</div>${climSVG(v,p)}
   <div class="lg"><span><i style="background:#e9c46a"></i>Daytime high</span><span><i style="background:#6aa6d6"></i>Rain, mm</span><span><i style="background:#6fd3a6"></i>Comfort</span><span><i style="background:#eceef1;border-radius:50%"></i>Curated season</span></div>
   <p class="px-cap">${esc(climSummary(v,p))}</p><p class="px-cap" style="font-size:11.5px;color:var(--dim)">Averages of the last three years from Open-Meteo. Comfort means mild temperatures and fewer wet days. It does not count crowds, altitude or festivals.</p>`};
- const btn=()=>{el.innerHTML=`<button class="btn" id="pxcl" type="button" style="width:100%">${ic('cloud')}Check weather and climate</button>`;$('pxcl').onclick=go};
+ const btn=()=>{el.innerHTML=`<button class="btn" id="pxcl" type="button" style="width:100%">${ic('chart-column')}See the climate by month</button>`;$('pxcl').onclick=go};
  const go=()=>{el.innerHTML=`<div class="px-load"><i></i>Loading climate…</div>`;
-  Promise.all([getClim(p),getNow(p).catch(()=>null)]).then(([v,n])=>draw(v,n)).catch(e=>{if(cur!==p)return;el.innerHTML=`<p class="px-cap">${navigator.onLine?'Climate data is not available for this spot right now.':'You are offline. Climate loads when you are back online.'}</p><button class="btn" id="pxcl" type="button" style="width:100%;margin-top:8px">Try again</button>`;$('pxcl').onclick=go})};
- if(CLIM[k]){draw(CLIM[k],null);getNow(p).then(n=>{if(cur===p&&n)draw(CLIM[k],n)}).catch(()=>{})}else btn()}
+  getClim(p).then(v=>draw(v,null)).catch(e=>{if(cur!==p)return;el.innerHTML=`<p class="px-cap">${navigator.onLine?'Climate data is not available for this spot right now.':'You are offline. Climate loads when you are back online.'}</p><button class="btn" id="pxcl" type="button" style="width:100%;margin-top:8px">Try again</button>`;$('pxcl').onclick=go})};
+ if(CLIM[k])draw(CLIM[k],null);else btn()}
 
 /* ---------- Compare ---------- */
 let cmpA=null,cmpB=null;
@@ -2695,6 +2697,7 @@ async function yrPoster(D){const W=1080,H=1350,c=document.createElement('canvas'
 function plusMine(){const t=$('tbody');if(!t||t.querySelector('.px-minebtns'))return;const anchor=t.querySelector('#otrips');
  const html=`<div class="px-minebtns"><button class="btn" id="pxm-map" type="button">${ic('map')}Scratch map</button><button class="btn" id="pxm-yr" type="button">${ic('trophy')}Year in review</button></div><button class="btn vopen" id="pxm-chk" type="button">${ic('circle-check')}Atlas check: unique and verified</button>`;
  if(anchor)anchor.insertAdjacentHTML('afterend',html);else t.insertAdjacentHTML('beforeend',html);
+ for(const[id,i,l,f]of(AXH.mine||[]).flatMap(f=>f())){const b=document.createElement('button');b.className='btn';b.type='button';b.innerHTML=ic(i)+l;b.onclick=()=>{$('ts').close();f()};b.id=id;t.querySelector('.px-minebtns').appendChild(b)}
  $('pxm-chk').onclick=()=>{$('ts').close();openCheck()};$('pxm-map').onclick=()=>{$('ts').close();openScratch()};$('pxm-yr').onclick=()=>{$('ts').close();openYear()}}
 
 /* ---------- Trip extras: budget, packing, share ---------- */
@@ -2772,7 +2775,7 @@ function plusTrips(){if(!tripView)return;const t=xGet('t|'+tripView);const body=
  const T=Object.assign({id:tripView},t),ord=orderTrip(ps),days=dayPlan(ord),nDays=Math.max(1,days.filter(d=>d.some(x=>x.p)).length);
  del.insertAdjacentHTML('beforebegin',`<div class="pxx px-cal" id="pxcal"></div><div class="pxx px-bud" id="pxbud"></div><div class="pxx px-pk" id="pxpk"></div><div class="pxx"><h4>${ic('share')}Share this plan</h4><p class="px-sub">Send the day-by-day plan as text.</p><button class="btn" id="pxshare" type="button" style="width:100%">${ic('share')}Share or copy</button></div>`);
  calRender(T,ord,days);budRender(T,ord,nDays);packRender(T,ps);
- $('pxshare').onclick=()=>tripShare(T,ord,days)}
+ $('pxshare').onclick=()=>tripShare(T,ord,days);axEmit('trip',T,ord,days)}
 function budRender(t,ord,nDays){const el=$('pxbud');if(!el)return;const b=Object.assign({pax:1,style:1,perday:0,fl:0},t.b||{});
  const byC=new Map();ord.forEach(p=>byC.set(p.iso,(byC.get(p.iso)||0)+1));
  let stay=0;const lines=[];let unknown=false;byC.forEach((n,iso)=>{let tr=pxTier(iso);if(!tr){tr=2;unknown=true}const nights=nDays*n/ord.length;const per=b.perday||PXDAY[tr-1][b.style];stay+=nights*per*b.pax;lines.push([iso,n,tr,nights,per])});
@@ -2809,6 +2812,13 @@ async function tripShare(t,ord,days){let n=0;const lines=[`${t.n||'My trip'}${t.
  try{await navigator.clipboard.writeText(text);$('pxshare').lastChild.textContent='Copied to clipboard'}catch(e){$('pxshare').lastChild.textContent='Copy blocked by the browser'}
  setTimeout(()=>{const b=$('pxshare');if(b)b.lastChild.textContent='Share or copy'},1800)}
 function isPin(p){return!!xGet('np|'+K(p))}
+/* ---------- what extras.js and memories.js may use ---------- */
+const AXH={};const axEmit=(n,...a)=>{for(const f of AXH[n]||[])try{f(...a)}catch(e){reportErr(e)}};
+window.__AX={$,esc,ic,cic,buzz,MON,CAT,TIER,CONT,K,PXTC:TC,get P(){return P},get PK(){return PK},get marks(){return marks},get cur(){return cur},get G(){return G},get db(){return fbDb},get uid(){return window.__uid},VISA,on:(n,f)=>{(AXH[n]=AXH[n]||[]).push(f)},
+ key:k=>{let n=0;while(ALIAS.has(k)&&n++<9)k=ALIAS.get(k);return k},countryName:i=>countryNameByIso.get(i),flagFor,trips,orderTrip,dayPlan,xGet,xSet,xKeys,llOf,hav,home,fmtKm,fmtH,legText,risk,riskTag,safeDate,parseDay,addDays,placeUrl,whereOf,
+ openP,openTrips,openSeason,journalUI,mpkHTML,mpkVal,NOWYM,pxDlg,pxOpen,pxMonStr,getClim,photo,gallery,thumb,wiki,fileKey,shrink,reportErr,reduceMotion,search:q=>AC.search(P,q),inLand,seedRand,NOPIC,
+ setMark(k,v){if(v)marks[k]=v;else delete marks[k];markCounts=null;save();refreshBeen();dock();try{marksChanged()}catch(e){reportErr(e)}},
+ showCountry(iso,state){st.col='';st.sub='';st.co=iso;flyTo(iso);if(state){$('q').value=state;$('q').dispatchEvent(new Event('input',{bubbles:true}))}apply(true)}};
 window.__PX={get SAFE(){return SAFE},tripEvents,icsFile,seasonEvents,seasonPlan,openSeason,loadSummits,summitOf,sisterLinks,orderTrip,dayPlan,get cur(){return cur},risk,legOf,crossesSea,fromHome,travelText,goNext,surPool,askRun,openAsk,openTrips,xSet,openCompare,openSur:typeof openSurprise==='function'?openSurprise:null,get P(){return P},get F(){return F},get SR(){return SR},st,apply,openP,K,VER,verify,openCheck,checkState,vOf,llOf,ALIAS,parseAsk,askRun,openAsk,openNear,openSurprise,openScratch,openCompare,openYear,plusDetail,pxMonStr,climSVG,comfort,pxHub};
 
 /* ---------- backup & restore ---------- */
@@ -2864,11 +2874,13 @@ function startApp(u){window.__uid=u.uid;
 Promise.all([loadPlaces(),fetch('geo.json').then(r=>r.json()),fetch('tags.json').then(r=>r.ok?r.json():{}).catch(()=>({})),fetch('in-states.json').then(r=>r.ok?r.json():null).catch(()=>null),loadVer(),fetch('safety.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,g,tg,ins,,sf])=>{TAGS=tg||{};SAFE=sf;RAW=d;IN_ST=ins;
  authEl.hidden=true;document.body.classList.remove('locked');
  G={f:g.f.map(f=>({type:'Feature',i:f.i,geometry:{type:f.t,coordinates:f.c}})),d:g.d,c:g.c};G.byIso={};G.f.forEach(f=>{if(f.i)G.byIso[f.i]=f});
- buildAtlas();startSpin();syncMarks(u);openLinked();setTimeout(()=>loadSummits().then(()=>{if($('dd').open&&cur)plusDetail(cur)}),1500);setTimeout(()=>verify().catch(reportErr),4000);
+ buildAtlas();startSpin();syncMarks(u);openLinked();axEmit('start');setTimeout(()=>loadSummits().then(()=>{if($('dd').open&&cur)plusDetail(cur)}),1500);setTimeout(()=>verify().catch(reportErr),4000);
 }).catch(err=>{started=false;showForm((err&&err.code==='permission-denied')?'Your database is locked. Paste the security rules in Firebase, then try again.':'Could not load your atlas. '+nice(err),'err')});
 }
 }
 </script>
+<script src="extras.js"></script>
+<script src="memories.js"></script>
 <script>['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});</script>
 </body>
 </html>
