@@ -1246,7 +1246,7 @@ async function hardRefresh(){
   }
   if('caches' in window){
    const names=await caches.keys();
-   await Promise.all(names.filter(n=>!/^photos/.test(n)).map(n=>caches.delete(n)));
+   await Promise.all(names.filter(n=>/^(app-)?atlas-|^wiki-v/.test(n)).map(n=>caches.delete(n)));
   }
  }catch(e){console.warn('App cache cleanup was incomplete:',e)}
  try{await Promise.all(['index.html','geo.json','tags.json','sw.js','manifest.json','check.js','index-worker.js','extras.js','memories.js','guide.json','food.json'].map(f=>fetch(f,{cache:'reload'}).catch(()=>{})))}catch(e){}
@@ -1255,18 +1255,20 @@ async function hardRefresh(){
 }
 $('hardRefresh').addEventListener('click',hardRefresh);
 /* offline */
-const APPV='atlas-v46-lines';
+const APPV='atlas-v47-home';
 if(PHOTOS&&'serviceWorker' in navigator){let touched=false;for(const t of['pointerdown','keydown'])addEventListener(t,()=>touched=true,{once:true,passive:true});const had=!!navigator.serviceWorker.controller,t0=Date.now();let told=false;
  /* APPV is the version of this page, and matches V in sw.js. When the copy stored on this device is a different one, move to it. */
  const newer=async()=>{if(told||!had)return;try{const m=/const APPV='([^']+)/.exec(await(await fetch('index.html')).text());if(!m||m[1]===APPV||told||localStorage.getItem('atlas-v')===m[1])return;localStorage.setItem('atlas-v',m[1]);offer()}catch(e){}};   // offered once per version, so it can never go round in circles
  const offer=()=>{if(told)return;told=true;if(!touched&&scrollY<40&&Date.now()-t0<9000){location.reload();return}const b=document.createElement('button');b.type='button';b.className='newv';b.innerHTML=ic('rotate-ccw')+'New version ready. Tap to use it';b.onclick=()=>location.reload();document.body.appendChild(b)};
  if(had)navigator.serviceWorker.addEventListener('controllerchange',newer);
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.fresh)newer()});
+ /* the app used to live at /world-atlas-map/. A copy still opening from there points to the new address */
+ const moved=()=>{if(told||!/\/world-atlas-map\//.test(location.pathname))return;told=true;const b=document.createElement('button');b.type='button';b.className='newv';b.innerHTML=ic('rotate-ccw')+'The Great Atlas has a new address. Tap to open it';b.onclick=()=>location.href='/great-atlas/'+location.hash;document.body.appendChild(b)};
  /* the browser looks for new versions in its own time, and sometimes not at all, so the app also asks directly */
- const look=async()=>{try{await newer();const m=/const V='([^']+)/.exec(await(await fetch('sw.js',{cache:'no-store'})).text());if(!m||m[1]===APPV||told)return;await nap(4000);await newer();if(told)return;
+ const look=async()=>{try{await newer();const f=await fetch('sw.js',{cache:'no-store'});if(f.status===404){moved();return}const m=/const V='([^']+)/.exec(await f.text());if(!m||m[1]===APPV||told)return;await nap(4000);await newer();if(told)return;
   if(localStorage.getItem('atlas-f')===m[1])return;const c=navigator.serviceWorker.controller;if(c){localStorage.setItem('atlas-f',m[1]);c.postMessage({fill:1})}}catch(e){}};
  const reg=()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{if(!r)return;let last=Date.now();const up=()=>{last=Date.now();r.update().catch(()=>{});look()};setTimeout(up,1500);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)up()})}).catch(()=>{});document.readyState==='complete'?reg():addEventListener('load',reg)}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)up()})}).catch(()=>{look()});document.readyState==='complete'?reg():addEventListener('load',reg)}
 {const o=document.createElement('div');o.className='off';o.textContent='Offline · using saved data';document.body.appendChild(o);const u=()=>o.classList.toggle('on',!navigator.onLine);addEventListener('online',u);addEventListener('offline',u);u()}
 const cssu=u=>`url("${u.replace(/"/g,'%22')}")`;
 /* list rows show a small round-cornered picture, cards and Legendary rows a wide one: each loads only the one it shows */
@@ -2900,7 +2902,7 @@ function icsFile(events){const now=new Date().toISOString().replace(/[-:]/g,'').
   if(e.alarm)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:'+e.alarm,'END:VALARM');L.push('END:VEVENT')}
  L.push('END:VCALENDAR');return L.map(icsFold).join('\r\n')+'\r\n'}
 function icsSave(events,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([icsFile(events)],{type:'text/calendar;charset=utf-8'}));a.download=(name.replace(/[^\p{L}\p{N} ]/gu,'').trim()||'Trip')+'.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-const ATLAS_URL='https://pyhrishi.github.io/world-atlas-map/';
+const ATLAS_URL=new URL('./',location.href).href;   // wherever the app lives now
 const placeUrl=p=>ATLAS_URL+'#p='+encodeURIComponent(K(p));
 /* one event a day, so each morning shows that day's places */
 function tripEvents(t,days,start){const out=[];let n=0;days.forEach((d,i)=>{const day=addDays(start,i),ps=d.filter(x=>x.p).map(x=>x.p),name=t.n||'My trip';
