@@ -135,8 +135,10 @@ const TB={L:.9,I:.5,G:0};
 function scoreAll(rows,T){const out=[];for(const p of rows){let s=0,ok=true,nh=0;for(const w of T){const h=hit(p,w);if(!h){ok=false;break}s+=h;if(h>=2)nh++}if(!ok)continue;
   const k=' '+T.join(' ');if(p.nk===k+' ')s+=12;else if(p.nk.startsWith(k))s+=6;else if(nh===T.length)s+=4;s+=TB[p.t]||0;s-=Math.min(1.5,p.nl*.12);out.push([p,s])}return out}
 /* returns {map: Map(place -> score), note} ; note says what was matched instead when nothing fitted exactly */
-let memo=null;
-function search(rows,q){if(memo&&memo.rows===rows&&memo.q===q)return memo.r;const r=find(rows,q);memo={rows,q,r};return r}
+let mRows=null;const mem=new Map();
+const recall=(rows,q)=>mRows===rows?mem.get(q):undefined;
+function remember(rows,q,r){if(mRows!==rows){mem.clear();mRows=rows}mem.set(q,r);if(mem.size>8)mem.delete(mem.keys().next().value)}
+function search(rows,q){let r=recall(rows,q);if(!r){r=find(rows,q);remember(rows,q,r)}return r}
 /* words are prepared the first time they are needed, so opening the app stays quick */
 function ready(rows){for(const p of rows)if(!p.aw)index(p,p.ex)}
 /* the same, a few milliseconds at a time, so scrolling stays smooth while a long list is prepared */
@@ -163,6 +165,6 @@ function polyHas(g,x,y){const P=g.type==='Polygon'?[g.coordinates]:g.coordinates
 /* rough km from a point to a border, good enough for "just off the coast" */
 function edgeKm(g,x,y){const P=g.type==='Polygon'?[g.coordinates]:g.coordinates,k=Math.cos(y*Math.PI/180);let b=1e9;for(const r of P)for(const ring of r)for(let i=1;i<ring.length;i++){const ax=(ring[i-1][0]-x)*k,ay=ring[i-1][1]-y,bx=(ring[i][0]-x)*k,by=ring[i][1]-y,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0,px=ax+t*dx,py=ay+t*dy,d=px*px+py*py;if(d<b)b=d}return Math.sqrt(b)*111.2}
 
-const api={norm,words,one,canon,core,dist,km,dupes,overlap,judge,best,index,ready,warm,vocab,setVocab,terms,search,polyHas,edgeKm};
+const api={norm,words,one,canon,core,dist,km,dupes,overlap,judge,best,index,ready,warm,vocab,setVocab,recall,remember,terms,search,polyHas,edgeKm};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AtlasCheck=api;
 })(typeof self!=='undefined'?self:this);
