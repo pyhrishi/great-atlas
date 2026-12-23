@@ -1,5 +1,5 @@
-const V='atlas-v43-live',APP='app-'+V,PH='photos-v1',API='wiki-v1';
-const CORE=['./','index.html','geo.json','tags.json','in-states.json','safety.json','summits.json','check.js','extras.js','memories.js','guide.json','food.json','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/d3-7.8.5.min.js','vendor/firebase-app-compat-10.12.2.js','vendor/firebase-auth-compat-10.12.2.js','vendor/firebase-firestore-compat-10.12.2.js'];
+const V='atlas-v44-deep',APP='app-'+V,PH='photos-v1',API='wiki-v1';
+const CORE=['./','index.html','geo.json','tags.json','in-states.json','safety.json','summits.json','check.js','index-worker.js','extras.js','memories.js','guide.json','food.json','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/d3-7.8.5.min.js','vendor/firebase-app-compat-10.12.2.js','vendor/firebase-auth-compat-10.12.2.js','vendor/firebase-firestore-compat-10.12.2.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{mode:u.startsWith('http')?'no-cors':'same-origin'})).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>![APP,PH,API].includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 async function trim(name,max){const c=await caches.open(name),ks=await c.keys();for(let i=0;i<ks.length-max;i++)await c.delete(ks[i])}
@@ -15,6 +15,6 @@ self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')retu
  if(/^(upload|thumb)\.wikimedia\.org$/.test(u.hostname))return e.respondWith(cacheFirst(req,PH,3000));
  if(u.hostname==='en.wikipedia.org'){if(u.search.includes('prop=coordinates'))return;return e.respondWith(netFirst(req,API,3000))}
  if(req.mode==='navigate')return e.respondWith(fresh(new Request('index.html'),APP));
- if(u.origin===location.origin&&/\.(json|html)$|\/(check|extras|memories)\.js$|\/$/.test(u.pathname))return e.respondWith(fresh(req,APP));
+ if(u.origin===location.origin&&/\.(json|html)$|\/(check|extras|memories|index-worker)\.js$|\/$/.test(u.pathname))return e.respondWith(fresh(req,APP));
  if(u.origin===location.origin||/cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)\.com/.test(u.hostname)||(u.hostname==="www.gstatic.com"&&u.pathname.startsWith("/firebasejs/")))return e.respondWith(swr(req,APP));
 });

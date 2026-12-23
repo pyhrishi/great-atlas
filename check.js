@@ -14,8 +14,9 @@ const SAME={mt:'mount',mtn:'mountain',st:'saint',ste:'saint',sta:'santa',ft:'for
  benares:'varanasi',banaras:'varanasi',kashi:'varanasi',allahabad:'prayagraj',gurgaon:'gurugram',simla:'shimla',orissa:'odisha',vizag:'visakhapatnam',coorg:'kodagu',
  saigon:'ho chi minh city',rangoon:'yangon',peking:'beijing',canton:'guangzhou',kiev:'kyiv',kharkov:'kharkiv',lvov:'lviv',odessa:'odesa',bombaim:'mumbai',ceylon:'sri lanka',burma:'myanmar',
  ganges:'ganga',jiuzhai:'jiuzhaigou',machupicchu:'machu picchu'};
-const words=s=>norm(s).split(' ').filter(Boolean).flatMap(w=>(Object.prototype.hasOwnProperty.call(SAME,w)?SAME[w]:w).split(' '));
-const one=w=>w.length>4&&/ies$/.test(w)?w.slice(0,-3)+'y':w.length>4&&/(ches|shes|sses|xes)$/.test(w)?w.slice(0,-2):w.length>3&&/[^su]s$/.test(w)?w.slice(0,-1):w;
+const words=s=>{const o=[];for(const w of norm(s).split(' ')){if(!w)continue;const x=Object.prototype.hasOwnProperty.call(SAME,w)?SAME[w]:w;if(x===w||x.indexOf(' ')<0)o.push(x);else o.push(...x.split(' '))}return o};
+const ONE=new Map(),one=w=>{let v=ONE.get(w);if(v===undefined){if(ONE.size>250000)ONE.clear();ONE.set(w,v=one0(w))}return v};
+const one0=w=>w.length>4&&/ies$/.test(w)?w.slice(0,-3)+'y':w.length>4&&/(ches|shes|sses|xes)$/.test(w)?w.slice(0,-2):w.length>3&&/[^su]s$/.test(w)?w.slice(0,-1):w;
 const JOIN=new Set('the a an of and at in on by to de del della delle dei di da do dos das du des la le les el los las il lo al el e y et und van von der den'.split(' '));
 /* Words that say what kind of place it is, not which one */
 const KIND=new Set('national park lake lac lago fall waterfall cascade beach playa praia plage island isle isla ile isola ko koh pulau old town city village trek trail walk hike circuit route road drive temple wat mandir gompa monastery abbey fort fortress castle chateau castillo palace palacio valley val gorge canyon ruin archaeological site historic historical center mount mountain monte peak hill volcano reserve sanctuary wildlife tiger nature natural forest garden botanical museum cave cavern market bazaar square plaza piazza bridge church cathedral basilica mosque masjid shrine bay gulf river desert dune hot spring glacier pass viewpoint lookout tower gate district quarter area region festival tour experience cruise visit safari base camp great grand'.split(' '));
@@ -62,12 +63,35 @@ function dupes(rows,key,ver,keep){keep=keep||new Set();ver=ver||(()=>undefined);
    else ask(a,b,'Both match one article ('+va.title+')')}});
  // 3. spelling slips: only places whose checked locations are within 3 km of each other are compared
  {const m=new Map(),S=.05;for(const r of rows){const v=ver(r);if(!v||!v.ll||v.s==='N')continue;const y=Math.floor(v.ll[0]/S),x=Math.floor(v.ll[1]/S);
-   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)for(const o of m.get(r.iso+(y+dy)+','+(x+dx))||[]){const w=ver(o);if(km(v.ll,w.ll)>3)continue;const a=core(o.n,o.co).join(''),b=core(r.n,r.co).join('');if(a===b||Math.min(a.length,b.length)<6)continue;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)for(const o of m.get(r.iso+(y+dy)+','+(x+dx))||[]){const w=ver(o);if(km(v.ll,w.ll)>3)continue;
+    // two articles of their own mean two places, however close the names (Tikal Temple I and II, Venice and La Fenice)
+    if(v.id&&w.id&&v.id!==w.id&&v.how==='name'&&w.how==='name')continue;
+    const a=core(o.n,o.co).join(''),b=core(r.n,r.co).join('');if(a===b||Math.min(a.length,b.length)<6)continue;
     const s=Math.min(a.length,b.length)<9?1:2;if(dist(a,b,s)>s)continue;if(canonKind(o)===canonKind(r))merge(o,r,'Spelling of one name, same spot');else ask(o,r,'Almost the same name, same spot')}
    const k=r.iso+y+','+x,g=m.get(k);if(g)g.push(r);else m.set(k,[r])}}
  // 4. one place listed under two countries: reported, both kept, because each country's list needs it
  const shared=[];by(r=>{const v=ver(r);return v&&v.id&&v.s!=='N'&&!gone.has(r)?'x'+v.id:''},g=>{if(new Set(g.map(r=>r.iso)).size>1)shared.push({title:ver(g[0]).title,list:g})});
  return{merged,maybe:maybe.filter(x=>!gone.has(x.a)&&!gone.has(x.b)),shared}}
+/* ---------- which rows of a new batch are already in the atlas ----------
+   base: places of one country already listed; add: [{n,co,iso,c,ll,title}]; ver(row) -> {s,title,ll}.
+   A new row is skipped when it has the same article, the same name at the same spot, or the same distinguishing words within 3 km. */
+const GRP={N:'n',W:'n',M:'n',B:'n',H:'h',L:'h',S:'h',C:'c',X:'x'};
+function overlap(base,key,ver,add){const keys=new Set(),art=new Set(),bare=new Set(),can=new Map(),grid=new Map(),S=.05,cell=(y,x)=>Math.floor(y/S)+','+Math.floor(x/S);
+ const head=n=>String(n).split(',')[0];
+ for(const b of base){keys.add(b.n.toLowerCase());const v=ver(b)||{};if((v.s==='V'||v.s==='P')&&v.title)art.add(norm(v.title));
+  if(!v.ll){const k=core(head(b.n),b.co).join(' ');if(k)bare.add(GRP[b.c]+k)}   // no checked spot to compare, so the distinguishing words alone decideconst c=canon(b.n,b.co),g=can.get(c);if(g)g.push(v.ll||null);else can.set(c,[v.ll||null]);
+  if(v.ll&&v.s!=='N'){const k=cell(v.ll[0],v.ll[1]),r={c:b.c,ll:v.ll,k:core(head(b.n),b.co),d:canonKind({n:head(b.n),co:b.co})},q=grid.get(k);if(q)q.push(r);else grid.set(k,[r])}}
+ const out=new Uint8Array(add.length),seen=new Set();
+ add.forEach((a,i)=>{const lk=a.n.toLowerCase();if(keys.has(lk)||seen.has(lk)||(a.title&&art.has(norm(a.title)))){out[i]=1;return}
+  const same=l=>l&&l.some(x=>!x||km(x,a.ll)<=60);
+  if(same(can.get(canon(a.n,a.co)))||(a.title&&same(can.get(canon(a.title,a.co))))){out[i]=1;return}
+  const k=core(head(a.n),a.co),d=canonKind({n:head(a.n),co:a.co}),ks=k.join(' '),y=Math.floor(a.ll[0]/S),x=Math.floor(a.ll[1]/S);
+  if(ks&&bare.has(GRP[a.c]+ks)){out[i]=1;return}
+  if(k.length)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)for(const r of grid.get((y+dy)+','+(x+dx))||[]){if(r.c!==a.c||!r.k.length)continue;const w=km(r.ll,a.ll);if(w>3)continue;
+   if(r.k.join(' ')===ks){out[i]=1;return}
+   if(w<=1.2&&d&&d===r.d){const[s,l]=k.length<r.k.length?[k,r.k]:[r.k,k];if(s.length<l.length&&s.every(z=>l.includes(z))){out[i]=1;return}}}
+  seen.add(lk)});
+ return out}
 const canonKind=r=>canon(r.n,r.co).split(' ').filter(x=>KIND.has(x)).join(' ');
 
 /* ---------- authenticity ----------
@@ -100,28 +124,37 @@ const CATW={beach:'B',island:'B',coast:'B',mountain:'M',trek:'M',peak:'M',hike:'
 const terms=q=>{const w=words(q).map(one),k=w.filter(x=>!NOISE.has(x));return k.length?k:w};
 /* index one place: name words and every word, normalised the same way as the query */
 const ctxWords=memoize(t=>[...words(t).map(one),...norm(t).split(' ').map(one)]);
-function index(p,extra){const raw=norm(p.n).split(' '),nw=words(p.n).map(one);p.nw=nw;p.nk=nw.join(' ');const g=raw.join('');p.aw=new Set(nw);for(const w of raw)p.aw.add(one(w));if(raw.length>1&&raw.length<4)p.aw.add(g);for(const w of words(p.h))p.aw.add(one(w));for(const w of ctxWords(p.co+' '+(extra||'')))p.aw.add(w);return p}
-function hit(p,w){if(p.aw.has(w))return p.nw.includes(w)?3:1;if(w.length>=2){for(const x of p.nw)if(x.startsWith(w))return 2;if(w.length>=3)for(const x of p.aw)if(x.startsWith(w))return .6;if(w.length>=4)for(const x of p.nw)if(x.includes(w))return .8}
+function index(p,extra){const raw=norm(p.n).split(' '),nw=words(p.n).map(one),aw=new Set(nw);for(const w of raw)aw.add(one(w));if(raw.length>1&&raw.length<4)aw.add(raw.join(''));for(const w of words(p.h))aw.add(one(w));for(const w of ctxWords(p.co+' '+(extra||'')))aw.add(w);
+ /* kept as two plain strings with a space around every word: a tenth of the memory of a Set per place, and quicker to scan */
+ p.nl=nw.length;p.nk=' '+nw.join(' ')+' ';p.aw=' '+[...aw].join(' ')+' ';return p}
+const nameWords=p=>p.nk.trim().split(' ');
+function hit(p,w){const at=p.aw.indexOf(' '+w);if(at>=0){const W=' '+w+' ';if(p.aw.includes(W,at))return p.nk.includes(W)?3:1;if(w.length>=2&&p.nk.includes(' '+w))return 2;if(w.length>=3)return .6}
+ if(w.length>=4&&p.nk.includes(w))return .8;
  return CATW[w]&&p.c===CATW[w]?.7:0}
 const TB={L:.9,I:.5,G:0};
 function scoreAll(rows,T){const out=[];for(const p of rows){let s=0,ok=true,nh=0;for(const w of T){const h=hit(p,w);if(!h){ok=false;break}s+=h;if(h>=2)nh++}if(!ok)continue;
-  const k=T.join(' ');if(p.nk===k)s+=12;else if(p.nk.startsWith(k))s+=6;else if(nh===T.length)s+=4;s+=TB[p.t]||0;s-=Math.min(1.5,p.nw.length*.12);out.push([p,s])}return out}
+  const k=' '+T.join(' ');if(p.nk===k+' ')s+=12;else if(p.nk.startsWith(k))s+=6;else if(nh===T.length)s+=4;s+=TB[p.t]||0;s-=Math.min(1.5,p.nl*.12);out.push([p,s])}return out}
 /* returns {map: Map(place -> score), note} ; note says what was matched instead when nothing fitted exactly */
 let memo=null;
 function search(rows,q){if(memo&&memo.rows===rows&&memo.q===q)return memo.r;const r=find(rows,q);memo={rows,q,r};return r}
 /* words are prepared the first time they are needed, so opening the app stays quick */
 function ready(rows){for(const p of rows)if(!p.aw)index(p,p.ex)}
+/* the same, a few milliseconds at a time, so scrolling stays smooth while a long list is prepared */
+function warm(rows,live,done){let i=0;const go=()=>{if(!live())return;const t=Date.now();while(i<rows.length&&Date.now()-t<9){for(let e=Math.min(rows.length,i+60);i<e;i++)if(!rows[i].aw)index(rows[i],rows[i].ex)}if(i<rows.length)setTimeout(go,12);else if(done)done()};go()}
+/* every word in the list, with how many names carry it: used to guess what a typo meant */
+function vocab(rows,tier){const v=new Map();rows.forEach((p,i)=>{const t=tier?tier[i]:p.t;for(const w of p.aw.trim().split(' '))if(!v.has(w))v.set(w,0);for(const w of nameWords(p))v.set(w,v.get(w)+1+(t==='L'?20:t==='I'?5:0))});return v}
+function setVocab(rows,v){const by=[];for(const[w,f]of v){if(w.length<3)continue;(by[w.length]=by[w.length]||[]).push([w,f])}search.voc=by;search.rows=rows;search.n=rows.length}
 function find(rows,q){ready(rows);const T=terms(q);if(!T.length)return{map:new Map(rows.map(p=>[p,0])),note:''};
  let r=scoreAll(rows,T);if(r.length)return{map:new Map(r),note:''};
- if(!search.voc||search.rows!==rows||search.n!==rows.length){const v=new Map();for(const p of rows){for(const w of p.aw)if(!v.has(w))v.set(w,0);for(const w of p.nw)v.set(w,v.get(w)+1+(p.t==='L'?20:p.t==='I'?5:0))}search.voc=v;search.rows=rows;search.n=rows.length}
- const guess=(w,not)=>{const m=slack(w.length)||(w.length===4?1:0);if(!m)return w;let b=w,bd=m+1,bf=-1;for(const[x,f]of search.voc){if(x===not||x.length<3||Math.abs(x.length-w.length)>m)continue;const d=dist(w,x,m);if(d<bd||(d===bd&&d<=m&&f>bf)){b=x;bd=d;bf=f}}return b};
+ if(!search.voc||search.rows!==rows||search.n!==rows.length)setVocab(rows,vocab(rows));
+ const guess=(w,not)=>{const m=slack(w.length)||(w.length===4?1:0);if(!m)return w;let b=w,bd=m+1,bf=-1;for(let L=Math.max(3,w.length-m);L<=w.length+m;L++)for(const[x,f]of search.voc[L]||[]){if(x===not)continue;const d=dist(w,x,m);if(d<bd||(d===bd&&d<=m&&f>bf)){b=x;bd=d;bf=f}}return b};
  const fix=T.map(w=>rows.some(p=>hit(p,w))?w:guess(w));
  if(fix.join()!==T.join()){r=scoreAll(rows,fix);if(r.length)return{map:new Map(r),note:fix.join(' ')}}
  for(let i=0;i<fix.length;i++){const g=guess(fix[i],fix[i]);if(g===fix[i])continue;const t=fix.slice();t[i]=g;r=scoreAll(rows,t);if(r.length)return{map:new Map(r),note:t.join(' ')}}
  // two words typed as one, or one as two
- const glue=T.join('');if(glue.length>5){r=rows.filter(p=>p.nw.join('')===glue).map(p=>[p,9]);if(r.length)return{map:new Map(r),note:r[0][0].n}}
+ const glue=T.join('');if(glue.length>5){r=rows.filter(p=>p.nk.replace(/ /g,'')===glue).map(p=>[p,9]);if(r.length)return{map:new Map(r),note:r[0][0].n}}
  // drop what does not fit, but only when the name itself still matches
- let bestN=0,part=[];for(const p of rows){let n=0,s=0;for(const w of fix){const h=hit(p,w);if(h){n++;s+=h}}if(!p.nw.some(w=>fix.includes(w)&&!KIND.has(w)))continue;if(n>bestN){bestN=n;part=[]}if(n===bestN&&n)part.push([p,s+(p.nw.every(w=>fix.includes(w)||JOIN.has(w))?5:0)+(TB[p.t]||0)])}
+ let bestN=0,part=[];for(const p of rows){let n=0,s=0;for(const w of fix){const h=hit(p,w);if(h){n++;s+=h}}if(!n||!nameWords(p).some(w=>fix.includes(w)&&!KIND.has(w)))continue;if(n>bestN){bestN=n;part=[]}if(n===bestN&&n)part.push([p,s+(nameWords(p).every(w=>fix.includes(w)||JOIN.has(w))?5:0)+(TB[p.t]||0)])}
  return{map:new Map(part),note:part.length?'closest matches':''}}
 
 /* ---------- which state or region a point falls in ---------- */
@@ -130,6 +163,6 @@ function polyHas(g,x,y){const P=g.type==='Polygon'?[g.coordinates]:g.coordinates
 /* rough km from a point to a border, good enough for "just off the coast" */
 function edgeKm(g,x,y){const P=g.type==='Polygon'?[g.coordinates]:g.coordinates,k=Math.cos(y*Math.PI/180);let b=1e9;for(const r of P)for(const ring of r)for(let i=1;i<ring.length;i++){const ax=(ring[i-1][0]-x)*k,ay=ring[i-1][1]-y,bx=(ring[i][0]-x)*k,by=ring[i][1]-y,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0,px=ax+t*dx,py=ay+t*dy,d=px*px+py*py;if(d<b)b=d}return Math.sqrt(b)*111.2}
 
-const api={norm,words,one,canon,core,dist,km,dupes,judge,best,index,ready,terms,search,polyHas,edgeKm};
+const api={norm,words,one,canon,core,dist,km,dupes,overlap,judge,best,index,ready,warm,vocab,setVocab,terms,search,polyHas,edgeKm};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AtlasCheck=api;
 })(typeof self!=='undefined'?self:this);
