@@ -2,7 +2,7 @@
    The app's own files open from this device at once. A new version is fetched whole, in the background, and takes over when it is complete.
    Photos are fetched so that an error can be told from a picture: only real pictures are kept. */
 /* V must match APPV in index.html */
-const V='atlas-v45-fast',APP='app-'+V,PH='photos-v2',KEEP='photos-keep',API='wiki-v2';
+const V='atlas-v46-lines',APP='app-'+V,PH='photos-v2',KEEP='photos-keep',API='wiki-v2';
 const CORE=['./','index.html','geo.json','tags.json','in-states.json','safety.json','summits.json','check.js','index-worker.js','extras.js','memories.js','guide.json','food.json','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/d3-geo-zoom.min.js','vendor/firebase-app-compat-10.12.2.js','vendor/firebase-auth-compat-10.12.2.js','vendor/firebase-firestore-compat-10.12.2.js','vendor/fonts/inter-latin-wght-normal.woff2','vendor/fonts/inter-latin-ext-wght-normal.woff2','vendor/fonts/instrument-serif-latin-400-normal.woff2','vendor/fonts/instrument-serif-latin-400-italic.woff2','vendor/fonts/instrument-serif-latin-ext-400-normal.woff2'];
 const NEED=new Set(['./','index.html','geo.json','check.js','vendor/d3-geo-zoom.min.js']);
 async function fill(name){const c=await caches.open(name);await Promise.all(CORE.map(async u=>{try{const r=await fetch(new Request(u,{cache:'no-cache'}));if(!r.ok)throw new Error(u+' '+r.status);await c.put(u,r)}catch(e){if(NEED.has(u))throw e}}));await c.put('./__filled',new Response(String(Date.now())))}

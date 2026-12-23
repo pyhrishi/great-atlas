@@ -1255,7 +1255,7 @@ async function hardRefresh(){
 }
 $('hardRefresh').addEventListener('click',hardRefresh);
 /* offline */
-const APPV='atlas-v45-fast';
+const APPV='atlas-v46-lines';
 if(PHOTOS&&'serviceWorker' in navigator){let touched=false;for(const t of['pointerdown','keydown'])addEventListener(t,()=>touched=true,{once:true,passive:true});const had=!!navigator.serviceWorker.controller,t0=Date.now();let told=false;
  /* APPV is the version of this page, and matches V in sw.js. When the copy stored on this device is a different one, move to it. */
  const newer=async()=>{if(told||!had)return;try{const m=/const APPV='([^']+)/.exec(await(await fetch('index.html')).text());if(!m||m[1]===APPV||told||localStorage.getItem('atlas-v')===m[1])return;localStorage.setItem('atlas-v',m[1]);offer()}catch(e){}};   // offered once per version, so it can never go round in circles
@@ -1894,9 +1894,9 @@ async function addDeep(f,say){if(typeof CompressionStream==='undefined')throw ne
   const dup=AC.overlap(base.get(iso)||[],K,vOf,rows.map(a=>({n:a[0],co,iso,c:a[1],ll:[a[4],a[5]],title:a[6]===1?a[0]:a[6]||''})));
   d.rows[iso]=rows.filter((_,i)=>!dup[i]);skip+=f.rows[iso].length-d.rows[iso].length;done+=f.rows[iso].length;
   if(Date.now()-t>60){say(`Checking for places you already have… ${done.toLocaleString()} of ${total.toLocaleString()}`);await new Promise(r=>setTimeout(r));t=Date.now()}}
- let out=0;const gone=f.gone||{};if(DEEP)for(const iso in DEEP.rows){const go=new Set(gone[iso]),coN=name.get(iso)||(DEEP.co[iso]||[])[0],l=d.rows[iso]||(d.rows[iso]=[]),nm=new Set(l.map(a=>a[0].toLowerCase())),ar=new Set(l.map(a=>a[9]||(a[6]===1?a[0]:a[6])));
-  for(const a of DEEP.rows[iso]){if(go.has(a[9]||(a[6]===1?a[0]:a[6]))&&!marks[a[0]+'|'+coN]){out++;continue}if(nm.has(a[0].toLowerCase())||ar.has(a[9]||(a[6]===1?a[0]:a[6])))continue;const b=a.slice(),s=DEEP.seasons[a[3]];let i=d.seasons.indexOf(s);if(i<0)i=d.seasons.push(s)-1;b[3]=i;l.push(b)}}
- const before=P.length;await saveDeep(d,say);buildAtlas();return{added:P.length-before+out,out,skip,total:P.length}}
+ let out=0,upd=0;const gone=f.gone||{};if(DEEP)for(const iso in DEEP.rows){const go=new Set(gone[iso]),coN=name.get(iso)||(DEEP.co[iso]||[])[0],l=d.rows[iso]||(d.rows[iso]=[]),nm=new Set(l.map(a=>a[0].toLowerCase())),ar=new Set(l.map(a=>a[9]||(a[6]===1?a[0]:a[6]))),line=new Map(l.map(a=>[a[9]||(a[6]===1?a[0]:a[6]),a[2]]));
+  for(const a of DEEP.rows[iso]){if(go.has(a[9]||(a[6]===1?a[0]:a[6]))&&!marks[a[0]+'|'+coN]){out++;continue}if(nm.has(a[0].toLowerCase())||ar.has(a[9]||(a[6]===1?a[0]:a[6]))){const t=line.get(a[9]||(a[6]===1?a[0]:a[6]));if(t&&t!==a[2])upd++;continue}const b=a.slice(),s=DEEP.seasons[a[3]];let i=d.seasons.indexOf(s);if(i<0)i=d.seasons.push(s)-1;b[3]=i;l.push(b)}}
+ const before=P.length;await saveDeep(d,say);buildAtlas();return{added:P.length-before+out,out,upd,skip,total:P.length}}
 async function loadPlaces(){
  const meta=await fbDb.doc('atlas/meta').get();
  if(meta.exists){const n=meta.data().chunks;const docs=await Promise.all([...Array(n)].map((_,i)=>fbDb.doc('atlas/p'+i).get()));return docs.flatMap(d=>JSON.parse(d.data().d))}
@@ -3013,8 +3013,8 @@ $('bkDown').onclick=async()=>{const msg=$('bkMsg');try{
 let adding=false;
 async function addFile(d){if(adding)return;adding=true;const msg=$('addMsg'),bt=$('addL');bt.classList.add('off');msg.className='bkm';
  try{msg.textContent='Reading the file…';await new Promise(r=>setTimeout(r,30));for(let i=0;i<50&&!(fbDb&&window.__uid);i++){if(i===2)msg.textContent='Connecting to your account…';await nap(400)}
-  const r=await addDeep(d,t=>msg.textContent=t);if(r.added>0||r.out){msg.textContent='Getting it ready to open fast…';clearTimeout(keepT);await keepCopy().catch(()=>{})}
-  msg.className='bkm ok';msg.textContent=r.out?`List corrected: ${r.out.toLocaleString()} old entries fixed or taken out. Your atlas now has ${r.total.toLocaleString()} places.`:r.added>0?`Added ${r.added.toLocaleString()} places. Your atlas now has ${r.total.toLocaleString()}. ${r.skip.toLocaleString()} you already had were skipped.`:`Nothing new to add. Your atlas has ${r.total.toLocaleString()} places.`;buzz()}
+  const r=await addDeep(d,t=>msg.textContent=t);if(r.added>0||r.out||r.upd){msg.textContent='Getting it ready to open fast…';clearTimeout(keepT);await keepCopy().catch(()=>{})}
+  msg.className='bkm ok';msg.textContent=r.out||r.upd?`List updated: ${[r.added>r.out?(r.added-r.out).toLocaleString()+' places added':'',r.upd?r.upd.toLocaleString()+' descriptions improved':'',r.out?r.out.toLocaleString()+' old entries fixed or taken out':''].filter(Boolean).join(', ')}. Your atlas now has ${r.total.toLocaleString()} places.`:r.added>0?`Added ${r.added.toLocaleString()} places. Your atlas now has ${r.total.toLocaleString()}. ${r.skip.toLocaleString()} you already had were skipped.`:`Nothing new to add. Your atlas has ${r.total.toLocaleString()} places.`;buzz()}
  catch(err){console.warn(err);msg.className='bkm';msg.textContent=err&&err.code==='permission-denied'?'Your database refused the new places. Check that you are signed in.':err&&err.code==='resource-exhausted'?'Your database has reached its free limit for today. Try again tomorrow. Nothing was lost.':'Could not add the places. '+(err.message||err)}
  finally{adding=false;bt.classList.remove('off')}}
 $('addF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d=null;try{d=JSON.parse(await f.text())}catch(_){}
