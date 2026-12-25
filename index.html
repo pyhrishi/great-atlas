@@ -645,6 +645,9 @@ input,select,textarea{font-size:16px!important}
 .sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .dbody.sr{position:static!important;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:normal}
 body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+/* On the iPhone Home Screen iOS opens the page one status bar short and leaves an empty strip at the bottom, unless the page asks for the whole screen (WebKit bug 301108) */
+@media (display-mode:standalone),(display-mode:fullscreen){html{min-height:100vh}}
+@media (max-width:640px) and (display-mode:standalone),(max-width:640px) and (display-mode:fullscreen){#dd{height:100dvh;max-height:100dvh}}
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(120px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 20%,transparent);pointer-events:none;z-index:19}
 .dock{z-index:20}
 @media(max-width:640px){
@@ -1255,7 +1258,7 @@ async function hardRefresh(){
 }
 $('hardRefresh').addEventListener('click',hardRefresh);
 /* offline */
-const APPV='atlas-v47-home';
+const APPV='atlas-v48-full';
 if(PHOTOS&&'serviceWorker' in navigator){let touched=false;for(const t of['pointerdown','keydown'])addEventListener(t,()=>touched=true,{once:true,passive:true});const had=!!navigator.serviceWorker.controller,t0=Date.now();let told=false;
  /* APPV is the version of this page, and matches V in sw.js. When the copy stored on this device is a different one, move to it. */
  const newer=async()=>{if(told||!had)return;try{const m=/const APPV='([^']+)/.exec(await(await fetch('index.html')).text());if(!m||m[1]===APPV||told||localStorage.getItem('atlas-v')===m[1])return;localStorage.setItem('atlas-v',m[1]);offer()}catch(e){}};   // offered once per version, so it can never go round in circles
